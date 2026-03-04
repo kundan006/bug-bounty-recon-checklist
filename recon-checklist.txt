@@ -1,0 +1,220 @@
+================================================================
+        BUG BOUNTY RECON CHECKLIST v2.0
+        By: kundan006 | github.com/kundan006
+================================================================
+
+HOW TO USE:
+  [ ] = not done
+  [x] = done
+
+----------------------------------------------------------------
+PRE-RECON — Setup karo pehle
+----------------------------------------------------------------
+
+  [ ] Scope samjho (konse domains, IPs in-scope hain, kya exclude hai)
+  [ ] Folder structure banao
+        mkdir -p recon/{passive,active,deep,screenshots,reports}
+  [ ] resolvers.txt configure karo (valid DNS resolvers)
+  [ ] Tools ke API keys set karo
+        (Shodan, SecurityTrails, VirusTotal, GitHub, Censys)
+  [ ] Target ka background samjho (company, tech stack, assets)
+
+----------------------------------------------------------------
+TIER 1 — PASSIVE (Bina touch kiye information lao)
+----------------------------------------------------------------
+
+  [ ] Passive subdomain enumeration
+        subfinder -d target.com -all -recursive
+        amass enum -passive -d target.com
+
+  [ ] Certificate Transparency logs check karo
+        curl -s 'https://crt.sh/?q=%.target.com&output=json'
+
+  [ ] ASN & IP range dhundo
+        amass intel -org "Company Name"
+
+  [ ] Google Dorking
+        site:target.com filetype:pdf
+        site:target.com ext:env OR ext:log OR ext:sql
+        site:target.com inurl:admin
+
+  [ ] GitHub/GitLab secret hunting
+        trufflehog github --org=target-org
+        GitHub dork: org:target filename:.env
+
+  [ ] Historical URLs collect karo
+        gau --threads 10 target.com
+        waybackurls target.com
+
+  [ ] Cloud storage check karo
+        target.s3.amazonaws.com
+        target.blob.core.windows.net
+        Permutations: target-dev, target-prod, target-backup
+
+  [ ] Shodan/Censys/FOFA recon
+        shodan search 'ssl:target.com'
+        censys search 'target.com'
+
+  [ ] Document metadata extract karo
+        exiftool *.pdf *.docx
+        (usernames, software versions, internal paths dhundo)
+
+----------------------------------------------------------------
+TIER 2 — ACTIVE (Direct target se baat karo)
+----------------------------------------------------------------
+
+  [ ] DNS resolution karo (saare subdomains ka)
+        cat subdomains.txt | dnsx -r resolvers.txt
+
+  [ ] HTTP probing karo
+        cat resolved.txt | httpx -ports 80,443,8080,8443
+        (-title -status-code -tech-detect flags lagao)
+
+  [ ] Port scanning karo
+        naabu -list resolved.txt -p -
+        nmap -sV -sC -O -iL targets.txt
+
+  [ ] Screenshots lo
+        gowitness file -f live_hosts.txt
+        (login panels, admin portals, error pages dhundo)
+
+  [ ] Directory/file brute force karo
+        ffuf -w wordlist.txt -u https://target.com/FUZZ
+        (.git, .env, backup.zip, config.json zaroor try karo)
+
+  [ ] Virtual host brute force
+        ffuf -w vhosts.txt -H 'Host: FUZZ.target.com'
+
+  [ ] Technology fingerprinting
+        whatweb -a 3 https://target.com
+        RetireJS se outdated JS libraries dhundo
+
+  [ ] Subdomain takeover scan karo
+        nuclei -l subdomains.txt -t takeovers/
+        subzy run --targets subdomains.txt
+
+  [ ] WAF/CDN detect karo
+        wafw00f https://target.com
+        Origin IP dhundo via: Shodan, SecurityTrails, old DNS
+
+----------------------------------------------------------------
+TIER 3 — DEEP (Vulnerability surface analyze karo)
+----------------------------------------------------------------
+
+  [ ] Saare JavaScript URLs collect karo
+        katana -u https://target.com -jc
+        subjs -i live_hosts.txt
+
+  [ ] JS se endpoints extract karo
+        LinkFinder: python linkfinder.py -i https://target.com -d
+        gap -t target.com
+
+  [ ] JS mein secrets dhundo
+        trufflehog filesystem ./downloaded_js/
+        (API keys, JWTs, private keys, hardcoded credentials)
+
+  [ ] API documentation dhundo
+        /api/docs, /swagger, /swagger-ui.html
+        /openapi.json, /api/v1/docs
+        Versioning: /api/v1, /v2, /beta, /internal
+
+  [ ] GraphQL detect karo
+        /graphql, /api/graphql check karo
+        graphw00f -f live_hosts.txt
+        Introspection enabled hai toh full schema nikalo
+
+  [ ] Cloud bucket deep dive karo
+        GET, PUT, DELETE operations test karo
+        aws s3 ls s3://bucket-name --no-sign-request
+
+  [ ] CORS test karo
+        Origin: https://evil.com header daalo
+        Access-Control-Allow-Origin response check karo
+        corsy tool use karo
+
+  [ ] Parameter discovery karo
+        arjun -u https://target.com/endpoint -m GET,POST
+        x8 -u https://target.com -w params.txt
+
+  [ ] Authentication mechanism analyze karo
+        Login flow, OAuth, SSO, MFA map karo
+        Password reset, JWT weakness, SAML check karo
+
+  [ ] Business logic map karo
+        Saari features, roles, permissions document karo
+        Financial/data impact wale features priority pe rakho
+
+----------------------------------------------------------------
+TIER 4 — AUTOMATION (Continuous monitoring)
+----------------------------------------------------------------
+
+  [ ] Change monitoring set karo
+        New subdomains ke liye dnsx + cron job
+        projectdiscovery/notify se alerts
+
+  [ ] URLs ko gf patterns se triage karo
+        gf xss urls.txt
+        gf sqli, redirect, rce, idor, lfi, ssrf patterns
+
+  [ ] Deduplicate aur organize karo
+        sort -u all_urls.txt | uro | tee clean_urls.txt
+        Static assets, tracking pixels remove karo
+
+  [ ] Target-specific wordlist banao
+        cewl https://target.com -m 5 -w custom_words.txt
+        JS files se words extract karo
+
+  [ ] Nuclei continuous scan set karo
+        nuclei -l live_hosts.txt -t cves/ -t exposures/
+        Daily cron + template updates
+
+----------------------------------------------------------------
+TIER 5 — STRATEGY (Prioritize aur report karo)
+----------------------------------------------------------------
+
+  [ ] High-value assets prioritize karo
+        Auth endpoints, payment flows, admin panels, PII APIs
+        High impact = high CVSS + easy exploit + wide reach
+
+  [ ] Findings cross-reference karo
+        Exposed ports + tech stack + known CVEs map karo
+        Leaked credentials + login panels correlate karo
+
+  [ ] Attack surface visualize karo
+        Mind map banao: target > subdomains > services > vulns
+        Trust boundaries aur data flows document karo
+
+  [ ] Threat model karo
+        External attacker vs authenticated user sochо
+        Sabse valuable assets kaunse hain?
+
+  [ ] Handoff package banao
+        Scope, methodology, tools, timeframe summary
+        Saari raw output files + screenshots attach karo
+
+  [ ] Anomalies document karo
+        "Weird" behavior kabhi discard mat karo
+        Rate limiting differences, response time anomalies note karo
+        "Investigate later" bucket banao
+
+================================================================
+QUICK STATS:
+  Total Items  : 44
+  Tiers        : 5
+  PRE-RECON    : 5 items
+  TIER 1       : 9 items
+  TIER 2       : 9 items
+  TIER 3       : 10 items
+  TIER 4       : 5 items
+  TIER 5       : 6 items
+================================================================
+
+DISCLAIMER:
+  Yeh checklist sirf authorized security testing aur
+  educational purposes ke liye hai.
+  Kisi bhi target pe recon karne se pehle
+  written permission lena zaroori hai.
+
+================================================================
+        github.com/kundan006/bug-bounty-recon-checklist
+================================================================
