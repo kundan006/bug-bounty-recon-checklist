@@ -1,11 +1,27 @@
 # ◈ Bug Bounty Recon Checklist v2.0
 
-An interactive, terminal-style Bug Bounty Recon Checklist built with React.  
+An interactive, terminal-style Bug Bounty Recon Checklist.  
 Track your recon progress across **5 tiers** with **44+ items**, commands, and notes.
 
-![Recon Checklist Preview](https://img.shields.io/badge/Recon-Checklist%20v2.0-64ffda?style=for-the-badge&logo=github&logoColor=black)
-![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![Recon Checklist](https://img.shields.io/badge/Recon-Checklist%20v2.0-64ffda?style=for-the-badge&logo=github&logoColor=black)
+![No Install](https://img.shields.io/badge/No%20Install-Required-00b894?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+
+---
+
+## 🚀 Direct Use — No Install Needed
+
+### ✅ Option 1 — GitHub Pages (Recommended)
+Seedha browser mein khulega — kuch bhi install karne ki zaroorat nahi:
+
+👉 **[Click here to open the checklist](https://kundan006.github.io/bug-bounty-recon-checklist/recon-checklist.html)**
+
+---
+
+### ✅ Option 2 — Download & Open Locally
+1. **[recon-checklist.html](./recon-checklist.html)** file download karo
+2. Double-click karke browser mein kholo
+3. **Done!** — Internet bhi nahi chahiye
 
 ---
 
@@ -16,109 +32,38 @@ Track your recon progress across **5 tiers** with **44+ items**, commands, and n
 - 🔍 **Search** across all items and commands
 - 📊 **Progress tracking** — overall + per-tier
 - 💾 **Copy commands** with one click
-- 🖥️ Terminal-style dark UI
+- 💾 **Progress auto-save** — browser band karo, progress saved rahega
+- 🖥️ Terminal-style dark UI — no framework needed
 
 ---
 
 ## 📦 Tiers Covered
 
-| Tier | Description |
+| Tier | Items | Description |
+|------|-------|-------------|
+| PRE-RECON | 5 | Scope setup, folder structure, API keys |
+| TIER 1 — PASSIVE | 9 | Subdomain enum, CT logs, Shodan, GitHub secrets |
+| TIER 2 — ACTIVE | 9 | DNS resolution, HTTP probing, port scanning |
+| TIER 3 — DEEP | 10 | JS analysis, API hunting, GraphQL, CORS |
+| TIER 4 — AUTOMATION | 5 | Nuclei, gf patterns, change monitoring |
+| TIER 5 — STRATEGY | 6 | Prioritization, threat modeling, handoff |
+
+---
+
+## 📁 Files
+
+| File | Description |
 |------|-------------|
-| PRE-RECON | Scope setup, folder structure, API keys |
-| TIER 1 — PASSIVE | Subdomain enum, CT logs, Shodan, GitHub secrets |
-| TIER 2 — ACTIVE | DNS resolution, HTTP probing, port scanning, screenshots |
-| TIER 3 — DEEP | JS analysis, API hunting, GraphQL, CORS, parameters |
-| TIER 4 — AUTOMATION | Nuclei, gf patterns, change monitoring |
-| TIER 5 — STRATEGY | Prioritization, threat modeling, handoff package |
-
----
-
-## 🚀 Quick Start
-
-### Option 1 — Run Locally (Recommended)
-
-**Requirements:** Node.js 18+
-
-```bash
-# 1. Clone the repo
-git clone https://github.com/kundan006/bug-bounty-recon-checklist.git
-cd bug-bounty-recon-checklist
-
-# 2. Create a React app and replace App.jsx
-npx create-react-app recon-checklist
-cd recon-checklist
-
-# 3. Install Tailwind (optional, not required)
-# Copy recon-checklist.jsx into src/App.jsx
-
-cp ../recon-checklist.jsx src/App.jsx
-
-# 4. Start the app
-npm start
-```
-
-App will open at: **http://localhost:3000**
-
----
-
-### Option 2 — Use on Claude.ai (Easiest)
-
-1. Go to [claude.ai](https://claude.ai)
-2. Upload the `recon-checklist.jsx` file
-3. Ask Claude: *"Run this React component"*
-4. Interactive checklist opens instantly ✅
-
----
-
-### Option 3 — Use on StackBlitz (No install needed)
-
-1. Go to [stackblitz.com/fork/react](https://stackblitz.com/fork/react)
-2. Replace `App.js` content with `recon-checklist.jsx`
-3. Live preview opens instantly ✅
-
----
-
-### Option 4 — Use on CodeSandbox
-
-1. Go to [codesandbox.io](https://codesandbox.io) → New Sandbox → React
-2. Replace `App.js` with contents of `recon-checklist.jsx`
-3. Done ✅
-
----
-
-## 🛠️ Tech Stack
-
-- **React 18** — UI framework
-- **JetBrains Mono** — Terminal font
-- **Syne** — Display font
-- **Vanilla CSS-in-JS** — No external CSS framework needed
-
----
-
-## 📁 File Structure
-
-```
-bug-bounty-recon-checklist/
-├── recon-checklist.jsx   # Main component (all-in-one)
-└── README.md             # This file
-```
-
----
-
-## 🤝 Contributing
-
-Pull requests welcome! To add new recon items:
-
-1. Fork the repo
-2. Add items inside the `TIERS` array in `recon-checklist.jsx`
-3. Submit a PR
+| `recon-checklist.html` | ⭐ Standalone — directly browser mein kholo |
+| `recon-checklist.jsx` | React component (developers ke liye) |
+| `recon-checklist.txt` | Plain text version |
 
 ---
 
 ## ⚠️ Disclaimer
 
-This tool is for **authorized security testing and educational purposes only**.  
-Always get proper written permission before performing any recon activities.
+Yeh tool sirf **authorized security testing aur educational purposes** ke liye hai.  
+Kisi bhi target pe recon karne se pehle **written permission** lena zaroori hai.
 
 ---
 
@@ -128,4 +73,5 @@ MIT License — free to use, modify, and distribute.
 
 ---
 
-*Made for bug bounty hunters, pentesters, and security researchers.*
+*Made for bug bounty hunters, pentesters, and security researchers.*  
+*by [kundan006](https://github.com/kundan006)*
