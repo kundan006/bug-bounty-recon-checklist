@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Bug Bounty Recon Checklist v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0e1a;--bg2:#0d1117;--bg3:#161b22;--border:#21262d;
+    --text:#c9d1d9;--muted:#8b949e;--dim:#484f58;--darker:#30363d;
+    --green:#64ffda;--red:#ff6b6b;--yellow:#ffd93d;--purple:#a29bfe;
+    --pink:#fd79a8;--teal:#00b894;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;min-height:100vh;display:flex;flex-direction:column}
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-track{background:var(--bg2)}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+  /* HEADER */
+  .header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100}
+  .dots{display:flex;gap:6px}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .title{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--green);letter-spacing:.05em}
+  .title span{color:var(--dim)}
+  .clock{font-size:10px;color:var(--dim);text-align:right}
+
+  /* PROGRESS */
+  .progress-bar-wrap{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 20px}
+  .prog-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .prog-label{font-size:10px;color:var(--dim)}
+  .prog-track{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+  .prog-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--purple));border-radius:2px;transition:width .4s ease}
+  .prog-count{font-size:11px;color:var(--green);min-width:80px;text-align:right}
+  .tier-dots{display:flex;gap:8px;flex-wrap:wrap}
+  .tier-dot-wrap{display:flex;align-items:center;gap:4px}
+  .tier-mini-track{width:40px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+  .tier-mini-fill{height:100%;border-radius:2px;transition:width .3s}
+  .tier-mini-label{font-size:9px;color:var(--dim)}
+
+  /* LAYOUT */
+  .layout{display:flex;flex:1;overflow:hidden;height:calc(100vh - 115px)}
+
+  /* SIDEBAR */
+  .sidebar{width:210px;min-width:210px;background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;padding:10px 0}
+  .search-wrap{padding:0 10px 10px}
+  .search-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:6px 10px;color:var(--text);font-size:11px;font-family:inherit;outline:none;transition:border .15s}
+  .search-input:focus{border-color:var(--green)}
+  .search-input::placeholder{color:var(--dim)}
+  .tier-btn{padding:10px 14px;cursor:pointer;border-left:2px solid transparent;transition:all .15s;opacity:.6}
+  .tier-btn:hover{opacity:.85;background:rgba(255,255,255,.02)}
+  .tier-btn.active{background:var(--bg3);border-left-color:var(--c, var(--green));opacity:1}
+  .tier-btn-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .tier-icon{font-size:13px}
+  .tier-name{font-size:10px;font-weight:700;flex:1}
+  .tier-count{font-size:9px;background:var(--border);padding:1px 5px;border-radius:3px}
+  .tier-sub{font-size:9px;color:var(--darker);margin-top:3px;margin-left:18px}
+  .reset-btn{margin:16px 10px 0;border-top:1px solid var(--border);padding-top:10px;text-align:center;font-size:10px;color:var(--dim);cursor:pointer;padding-bottom:4px}
+  .reset-btn:hover{color:var(--red)}
+
+  /* MAIN */
+  .main{flex:1;overflow-y:auto}
+  .tier-header{padding:14px 20px 10px;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px}
+  .tier-header-icon{font-size:20px}
+  .tier-header-title{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;letter-spacing:.05em}
+  .tier-header-desc{font-size:10px;color:var(--dim);margin-top:2px}
+  .tier-header-right{margin-left:auto;font-size:10px;color:var(--dim)}
+
+  /* ITEMS */
+  .item{border-bottom:1px solid #161b22;transition:background .1s}
+  .item:hover{background:rgba(255,255,255,.025)}
+  .item.done{background:rgba(100,255,218,.02)}
+  .item-row{display:flex;align-items:flex-start;padding:11px 20px;gap:12px;cursor:pointer;user-select:none}
+  .item-idx{font-size:10px;color:var(--darker);min-width:20px;margin-top:2px}
+  .checkbox{width:16px;height:16px;margin-top:2px;border:1.5px solid var(--darker);border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+  .checkbox.checked{background:var(--c,var(--green));border-color:var(--c,var(--green))}
+  .checkbox.checked::after{content:'✓';color:#0a0e1a;font-size:10px;font-weight:900}
+  .item-text{flex:1;font-size:12px;line-height:1.5;transition:all .15s}
+  .item.done .item-text{color:var(--dim);text-decoration:line-through}
+  .expand-btn{font-size:10px;padding:2px 6px;border:1px solid var(--border);border-radius:3px;cursor:pointer;flex-shrink:0;margin-top:1px;transition:all .15s;color:var(--dim);background:transparent}
+  .expand-btn:hover{border-color:var(--c,var(--green));color:var(--c,var(--green))}
+  .expand-btn.open{border-color:var(--c,var(--green));color:var(--c,var(--green))}
+
+  /* NOTES */
+  .notes{margin:0 20px 12px 52px;background:var(--bg2);border-radius:4px;padding:12px 14px;display:none}
+  .notes.open{display:block}
+  .notes-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .notes-label{font-size:9px;letter-spacing:.1em}
+  .copy-btn{font-size:9px;color:var(--dim);cursor:pointer;transition:color .15s;background:none;border:none;font-family:inherit}
+  .copy-btn:hover{color:var(--text)}
+  .copy-btn.copied{color:var(--teal)}
+  .notes-text{font-size:11px;color:var(--muted);white-space:pre-wrap;line-height:1.7}
+
+  /* FOOTER */
+  .footer{background:var(--bg2);border-top:1px solid var(--border);padding:6px 20px;display:flex;justify-content:space-between;font-size:10px;color:var(--darker)}
+  .footer-right{color:var(--dim)}
+  .complete{color:var(--teal)!important}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+  .cursor{animation:blink 1s infinite}
+
+  @media(max-width:600px){
+    .sidebar{width:160px;min-width:160px}
+    .tier-name{font-size:9px}
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div style="display:flex;align-items:center;gap:14px">
+    <div class="dots">
+      <div class="dot" style="background:#ff5f57"></div>
+      <div class="dot" style="background:#febc2e"></div>
+      <div class="dot" style="background:#28c840"></div>
+    </div>
+    <span style="font-size:11px;color:var(--dim)">~/recon/checklist.sh</span>
+  </div>
+  <div class="title">◈ BUG BOUNTY RECON <span>v2.0</span></div>
+  <div class="clock" id="clock"></div>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-bar-wrap">
+  <div class="prog-row">
+    <span class="prog-label">PROGRESS</span>
+    <div class="prog-track"><div class="prog-fill" id="main-prog" style="width:0%"></div></div>
+    <span class="prog-count" id="prog-count">0/44 (0%)</span>
+  </div>
+  <div class="tier-dots" id="tier-dots"></div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="search-wrap">
+      <input class="search-input" id="search" placeholder="/ search..." oninput="handleSearch(this.value)"/>
+    </div>
+    <div id="sidebar-tiers"></div>
+    <div class="reset-btn" onclick="resetAll()">[reset all]</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main" id="main-content"></div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <span>click item to check · click ▼ for notes</span>
+  <span class="footer-right" id="footer-right">44 remaining<span class="cursor">_</span></span>
+</div>
+
+<script>
+const TIERS = [
+  {
+    id:"pre", label:"PRE-RECON", short:"PRE-RECON", sub:"Setup", color:"#64ffda", icon:"◈",
+    desc:"Scope definition & environment setup",
+    items:[
+      {id:"p1",text:"Understand scope (in-scope domains, IPs, exclusions)",notes:"Document all wildcard domains, IP ranges, and explicitly excluded assets.\nConfirm rules of engagement (RoE) in writing."},
+      {id:"p2",text:"Set up organized folder structure",notes:"mkdir -p recon/{passive,active,deep,screenshots,wordlists,reports}\nls recon/ to verify structure"},
+      {id:"p3",text:"Configure resolvers.txt with valid DNS resolvers",notes:"Use dnsvalidator to verify resolvers.\nInclude: 1.1.1.1, 8.8.8.8\nMass-resolve verified public resolvers."},
+      {id:"p4",text:"Configure tools & API keys",notes:"Set API keys in ~/.bashrc or ~/.zshrc:\nexport SHODAN_API_KEY='xxx'\nexport GITHUB_TOKEN='xxx'\nexport SECURITYTRAILS_KEY='xxx'"},
+      {id:"p5",text:"Define target profile (company, tech stack, assets)",notes:"LinkedIn recon, Crunchbase, news articles.\nUnderstand the business to find attack surface.\nNote: subsidiaries, acquisitions, related domains."},
+    ]
+  },
+  {
+    id:"t1", label:"TIER 1 — PASSIVE", short:"PASSIVE", sub:"Zero-touch intel", color:"#ff6b6b", icon:"◉",
+    desc:"Zero-touch intelligence gathering",
+    items:[
+      {id:"t1_1",text:"Passive subdomain enumeration (subfinder, amass, assetfinder)",notes:"subfinder -d target.com -all -recursive | tee subdomains_subfinder.txt\namass enum -passive -d target.com -o subdomains_amass.txt\nassetfinder --subs-only target.com | tee subdomains_assetfinder.txt\ncat *.txt | sort -u > all_subdomains.txt"},
+      {id:"t1_2",text:"Certificate transparency logs (crt.sh, certspotter)",notes:"curl -s 'https://crt.sh/?q=%.target.com&output=json' | jq -r '.[].name_value' | sort -u\nAlso try: certspotter API, Facebook CT API\nLook for: internal subdomains, wildcard certs"},
+      {id:"t1_3",text:"ASN & IP range discovery",notes:"amass intel -org 'Company Name'\nwhois -h whois.radb.net -- '-i origin AS12345'\nbgp.he.net for ASN lookup\nnmap -sL IP_RANGE to list hosts"},
+      {id:"t1_4",text:"Google Dorking",notes:"site:target.com filetype:pdf\nsite:target.com inurl:admin\nsite:target.com ext:env OR ext:log OR ext:sql\n\"target.com\" inurl:api\nsite:target.com \"index of /\"\nsite:target.com intitle:\"dashboard\""},
+      {id:"t1_5",text:"GitHub/GitLab secret hunting",notes:"trufflehog github --org=target-org\ngitleaks detect\nGitHub dork: org:target filename:.env\norg:target \"api_key\"\norg:target \"password\"\nCheck commit history, not just latest code."},
+      {id:"t1_6",text:"Historical URL collection (gau, waybackurls)",notes:"gau --threads 10 target.com | tee urls_gau.txt\nwaybackurls target.com | tee urls_wayback.txt\nkatana -u target.com -known-files all\ncat urls_*.txt | sort -u > all_urls.txt"},
+      {id:"t1_7",text:"Cloud storage enumeration",notes:"S3Scanner, cloud_enum, GrayhatWarfare\nCheck: target.s3.amazonaws.com\ntarget.blob.core.windows.net\ntarget.storage.googleapis.com\nPermutations: target-dev, target-prod, target-backup, target-static"},
+      {id:"t1_8",text:"Shodan/Censys/FOFA recon",notes:"shodan search 'ssl:target.com'\ncensys search 'target.com'\nFOFA: domain=\"target.com\"\nLook for: exposed services, banners, old IPs, non-standard ports."},
+      {id:"t1_9",text:"Document metadata extraction (OSINT)",notes:"exiftool *.pdf *.docx *.xlsx\nLook for: usernames, software versions, internal paths, author names.\nFAVIC hash search on Shodan: http.favicon.hash:HASH\nshodan search http.favicon.hash:-1234567"},
+    ]
+  },
+  {
+    id:"t2", label:"TIER 2 — ACTIVE", short:"ACTIVE", sub:"Direct interaction", color:"#ffd93d", icon:"◆",
+    desc:"Direct target interaction",
+    items:[
+      {id:"t2_1",text:"DNS resolution of all collected subdomains",notes:"cat all_subdomains.txt | dnsx -r resolvers.txt -o resolved.txt\nmassdns -r resolvers.txt -t A subdomains.txt -o S\nFilter live: cat resolved.txt | grep -v NXDOMAIN"},
+      {id:"t2_2",text:"HTTP probing (httpx)",notes:"cat resolved.txt | httpx -ports 80,443,8080,8443,8888 -title -status-code -tech-detect -o live_hosts.txt\nAdd: -follow-redirects -no-color -silent\nFlag interesting: 200, 301, 401, 403, 500"},
+      {id:"t2_3",text:"Port scanning (naabu / nmap)",notes:"naabu -list resolved.txt -p - -o open_ports.txt\nnmap -sV -sC -O --script=default,vuln -iL targets.txt\nFocus on: 8000-9999, 3000, 5000, 4443, 9200 (Elasticsearch), 6379 (Redis)"},
+      {id:"t2_4",text:"Screenshots (gowitness / aquatone)",notes:"gowitness file -f live_hosts.txt --screenshot-path ./screenshots\nVisually triage: login panels, admin portals, dev instances, error pages.\nPrioritize: /admin, /login, /dashboard, /manage"},
+      {id:"t2_5",text:"Directory/file brute force on interesting targets",notes:"ffuf -w /wordlists/raft-large-directories.txt -u https://target.com/FUZZ\nferoxbuster -u https://target.com -w wordlist.txt -x php,asp,aspx,json,txt\nAlways try: .git, .env, .DS_Store, backup.zip, config.json, web.config"},
+      {id:"t2_6",text:"Virtual host brute force",notes:"ffuf -w vhosts.txt -u https://IP/ -H 'Host: FUZZ.target.com' -fs BASELINE_SIZE\ngobuster vhost -u https://target.com -w vhosts.txt\nLook for: dev., staging., internal., admin., api."},
+      {id:"t2_7",text:"Technology fingerprinting",notes:"whatweb -a 3 https://target.com\nwappalyzer CLI or browser extension\nRetireJS for outdated JS libraries with known CVEs.\nnmap -sV --script=http-headers,http-title"},
+      {id:"t2_8",text:"Subdomain takeover scanning",notes:"nuclei -l subdomains.txt -t takeovers/\nsubzy run --targets subdomains.txt\nManually verify: CNAME pointing to unclaimed services\n(S3, GitHub Pages, Heroku, Fastly, Shopify, etc.)"},
+      {id:"t2_9",text:"WAF/CDN detection & bypass research",notes:"wafw00f https://target.com\nIdentify CDN origin IPs via: old DNS records, Shodan, SecurityTrails.\nTest direct-to-origin to bypass WAF.\nAdd X-Forwarded-For, X-Real-IP headers to test bypass."},
+    ]
+  },
+  {
+    id:"t3", label:"TIER 3 — DEEP", short:"DEEP", sub:"Vuln surface", color:"#a29bfe", icon:"◍",
+    desc:"Vulnerability surface analysis",
+    items:[
+      {id:"t3_1",text:"Collect all JavaScript URLs",notes:"katana -u https://target.com -jc -kf all -o js_urls.txt\ngetJS --url https://target.com --complete\nsubjs -i live_hosts.txt\nwget all .js files for offline analysis"},
+      {id:"t3_2",text:"Extract endpoints from JS files",notes:"LinkFinder: python linkfinder.py -i https://target.com -d -o cli\ngap -t target.com -o endpoints.txt\nnuclei -t exposures/ -l js_files.txt\ngrep -r 'api/' downloaded_js/"},
+      {id:"t3_3",text:"Hunt for secrets in JS",notes:"trufflehog filesystem ./downloaded_js/\nnuclei -t exposures/tokens/ -l js_files.txt\nLook for: API keys, JWTs, private keys\nHardcoded credentials, internal endpoints, S3 bucket names"},
+      {id:"t3_4",text:"API documentation hunting",notes:"Check: /api/docs, /swagger, /swagger-ui.html\n/openapi.json, /api/v1/docs, /redoc\nVersioning: /api/v1, /v2, /beta, /internal\nWayback Machine for old API endpoints"},
+      {id:"t3_5",text:"GraphQL detection + introspection",notes:"Check: /graphql, /api/graphql, /v1/graphql\ngraphw00f -f live_hosts.txt\nIf introspection enabled:\n  {__schema{types{name,fields{name}}}}\nExtract full schema, look for mutations, hidden fields."},
+      {id:"t3_6",text:"Cloud bucket deep dive",notes:"Test all CRUD: GET, PUT, DELETE, ACL\naws s3 ls s3://bucket-name --no-sign-request\naws s3 cp test.txt s3://bucket-name/ --no-sign-request\nCloudBrute for permutation-based discovery\nCheck cross-account access, unauthenticated listing"},
+      {id:"t3_7",text:"CORS testing",notes:"Add header: Origin: https://evil.com\nCheck: Access-Control-Allow-Origin in response\nTest with null origin: Origin: null\ncorsair or corsy for automated testing\nCritical if: Access-Control-Allow-Credentials: true"},
+      {id:"t3_8",text:"Parameter discovery on key endpoints",notes:"arjun -u https://target.com/endpoint -m GET,POST\nx8 -u https://target.com -w params.txt\nCombine with historical URLs from GAU for known params.\nFuzz hidden params: debug, test, admin, internal"},
+      {id:"t3_9",text:"Authentication mechanism analysis",notes:"Map all login flows, OAuth, SSO, MFA\nTest: password reset flow, account enumeration\nJWT weaknesses: alg:none, weak secret\nCheck for SAML misconfiguration, OAuth token leakage\nTest: remember me, session fixation, concurrent sessions"},
+      {id:"t3_10",text:"Business logic mapping",notes:"Document all features, roles, permissions\nIdentify: multi-step processes, state transitions\nNote trust boundaries and data flows\nFeatures with financial/data impact = priority testing\nTest: price manipulation, quantity bypass, role escalation"},
+    ]
+  },
+  {
+    id:"t4", label:"TIER 4 — AUTOMATION", short:"AUTO", sub:"Continuous monitoring", color:"#fd79a8", icon:"◎",
+    desc:"Continuous monitoring & pipeline",
+    items:[
+      {id:"t4_1",text:"Set up change monitoring (new subdomains, endpoints)",notes:"github.com/projectdiscovery/notify for alerting\ndnsx + cron job for new subdomain detection:\n  0 */6 * * * subfinder -d target.com | dnsx > new_subs.txt\nrecon-pipeline or axiom for automated workflows"},
+      {id:"t4_2",text:"Triage URLs with gf patterns",notes:"gf xss urls.txt | tee xss_candidates.txt\ngf sqli urls.txt | tee sqli_candidates.txt\ngf redirect, rce, idor, lfi, ssrf, ssti patterns\ncat urls.txt | gf sqli | sort -u | tee sqli.txt"},
+      {id:"t4_3",text:"Deduplicate and organize all findings",notes:"sort -u all_urls.txt | uro | tee clean_urls.txt\nGroup by: endpoint pattern, parameter names\nRemove noise: static assets, tracking pixels, fonts\nqsreplace for parameter fuzzing prep"},
+      {id:"t4_4",text:"Build target-specific wordlist",notes:"cewl https://target.com -m 5 -w cewl_words.txt\nExtract from all JS files, page titles, error messages\nMerge with SecLists + custom list:\n  cat cewl_words.txt /opt/SecLists/Discovery/Web-Content/raft-large.txt | sort -u > master_wordlist.txt"},
+      {id:"t4_5",text:"Set up nuclei continuous scan",notes:"nuclei -l live_hosts.txt -t cves/ -t exposures/ -t misconfiguration/ -severity medium,high,critical -o nuclei_results.txt\nnuclei -update-templates\nSchedule daily with new template updates via cron"},
+    ]
+  },
+  {
+    id:"t5", label:"TIER 5 — STRATEGY", short:"STRATEGY", sub:"Prioritize & report", color:"#00b894", icon:"◬",
+    desc:"Prioritization & handoff",
+    items:[
+      {id:"t5_1",text:"Prioritize high-value assets",notes:"Score by: auth-required endpoints, payment flows\nadmin panels, APIs with PII, file upload features\nHigh impact = high CVSS + easy exploitation + wide reach\nFocus: account takeover, SQLi, RCE, SSRF, IDOR"},
+      {id:"t5_2",text:"Cross-reference all findings",notes:"Map: exposed ports + tech stack + known CVEs\nCorrelate: leaked credentials + login panels\nLink: JS secrets + API endpoints discovered\nCheck: Shodan data + open ports + default creds"},
+      {id:"t5_3",text:"Attack surface visualization",notes:"Create mind map: target → subdomains → services → vulns\nTools: XMind, draw.io, or Obsidian canvas\nDocument trust boundaries and data flows\nMark: internet-facing vs internal vs cloud assets"},
+      {id:"t5_4",text:"Threat model the target",notes:"Who are realistic attackers? External vs authenticated?\nWhat assets are most valuable to attackers?\nModel: nation-state vs script kiddie vs insider threat\nConsider: data breach impact, service disruption, financial loss"},
+      {id:"t5_5",text:"Create handoff package",notes:"Summary: scope, methodology, tools used, timeframe\nAttachments: all raw output files, screenshots\nFindings log: anomalies, interesting observations\nDelivery: ZIP with organized folder structure"},
+      {id:"t5_6",text:"Document anomalies and interesting observations",notes:"Never discard 'weird' behavior — document everything\nNote: rate limiting differences, response time anomalies\nInconsistent error messages, unusual headers\nCreate 'investigate later' bucket for promising leads"},
+    ]
+  },
+];
+
+// State
+let checked = JSON.parse(localStorage.getItem('recon_checked') || '{}');
+let activeTier = 'pre';
+let expandedItems = {};
+let searchQuery = '';
+
+const totalItems = TIERS.reduce((a,t)=>a+t.items.length,0);
+
+function save(){ localStorage.setItem('recon_checked', JSON.stringify(checked)); }
+function checkedCount(){ return Object.values(checked).filter(Boolean).length; }
+
+function updateProgress(){
+  const done = checkedCount();
+  const pct = Math.round(done/totalItems*100);
+  document.getElementById('main-prog').style.width = pct+'%';
+  document.getElementById('prog-count').textContent = done+'/'+totalItems+' ('+pct+'%)';
+  const remaining = totalItems - done;
+  const fr = document.getElementById('footer-right');
+  if(done===totalItems){
+    fr.innerHTML = '<span class="complete">◈ RECON COMPLETE</span><span class="cursor">_</span>';
+    document.getElementById('main-prog').style.background = 'var(--teal)';
+  } else {
+    fr.innerHTML = remaining+' remaining<span class="cursor">_</span>';
+    document.getElementById('main-prog').style.background = 'linear-gradient(90deg,var(--green),var(--purple))';
+  }
+  // tier dots
+  const dotsEl = document.getElementById('tier-dots');
+  dotsEl.innerHTML = TIERS.map(t=>{
+    const d = t.items.filter(i=>checked[i.id]).length;
+    const p = t.items.length ? (d/t.items.length*100) : 0;
+    return `<div class="tier-dot-wrap">
+      <div class="tier-mini-track"><div class="tier-mini-fill" style="width:${p}%;background:${t.color}"></div></div>
+      <span class="tier-mini-label">${d}/${t.items.length}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderSidebar(){
+  const el = document.getElementById('sidebar-tiers');
+  el.innerHTML = TIERS.map(t=>{
+    const done = t.items.filter(i=>checked[i.id]).length;
+    const isActive = activeTier===t.id && !searchQuery;
+    return `<div class="tier-btn ${isActive?'active':''}" style="--c:${t.color}" onclick="selectTier('${t.id}')">
+      <div class="tier-btn-top">
+        <span class="tier-icon" style="color:${t.color}">${t.icon}</span>
+        <span class="tier-name" style="color:${isActive?'var(--text)':'var(--dim)'}">${t.short}</span>
+        <span class="tier-count" style="color:${done===t.items.length?'var(--teal)':'var(--dim)'}">${done}/${t.items.length}</span>
+      </div>
+      <div class="tier-sub">${t.sub}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMain(){
+  const tiersToShow = searchQuery
+    ? TIERS.map(t=>({...t,items:t.items.filter(i=>i.text.toLowerCase().includes(searchQuery)||i.notes.toLowerCase().includes(searchQuery))})).filter(t=>t.items.length>0)
+    : [TIERS.find(t=>t.id===activeTier)||TIERS[0]];
+
+  const el = document.getElementById('main-content');
+  el.innerHTML = tiersToShow.map(tier=>`
+    <div>
+      <div class="tier-header" style="border-bottom-color:${tier.color}22">
+        <span class="tier-header-icon" style="color:${tier.color}">${tier.icon}</span>
+        <div>
+          <div class="tier-header-title" style="color:${tier.color}">${tier.label}</div>
+          <div class="tier-header-desc">${tier.desc}</div>
+        </div>
+        <div class="tier-header-right">${tier.items.filter(i=>checked[i.id]).length}/${tier.items.length} completed</div>
+      </div>
+      ${tier.items.map((item,idx)=>{
+        const isDone = checked[item.id];
+        const isOpen = expandedItems[item.id];
+        return `
+        <div class="item ${isDone?'done':''}" id="item-${item.id}">
+          <div class="item-row" onclick="toggleCheck('${item.id}','${tier.id}')">
+            <span class="item-idx">${String(idx+1).padStart(2,'0')}</span>
+            <div class="checkbox ${isDone?'checked':''}" style="--c:${tier.color}"></div>
+            <span class="item-text">${item.text}</span>
+            <button class="expand-btn ${isOpen?'open':''}" style="--c:${tier.color}" onclick="event.stopPropagation();toggleExpand('${item.id}','${tier.color}')">${isOpen?'▲':'▼'}</button>
+          </div>
+          <div class="notes ${isOpen?'open':''}" id="notes-${item.id}" style="border:1px solid ${tier.color}33">
+            <div class="notes-header">
+              <span class="notes-label" style="color:${tier.color}">// NOTES & COMMANDS</span>
+              <button class="copy-btn" id="copy-${item.id}" onclick="copyNotes('${item.id}')">[ copy ]</button>
+            </div>
+            <div class="notes-text" id="notes-text-${item.id}">${item.notes}</div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `).join('');
+}
+
+function toggleCheck(id, tierId){
+  checked[id] = !checked[id];
+  save();
+  // Update just this item
+  const itemEl = document.getElementById('item-'+id);
+  if(itemEl){
+    if(checked[id]) itemEl.classList.add('done'); else itemEl.classList.remove('done');
+    const cb = itemEl.querySelector('.checkbox');
+    if(cb){ if(checked[id]) cb.classList.add('checked'); else cb.classList.remove('checked'); }
+  }
+  updateProgress();
+  renderSidebar();
+}
+
+function toggleExpand(id, color){
+  expandedItems[id] = !expandedItems[id];
+  const notesEl = document.getElementById('notes-'+id);
+  const btnEl = document.querySelector(`[onclick*="toggleExpand('${id}'"]`);
+  if(notesEl){ if(expandedItems[id]) notesEl.classList.add('open'); else notesEl.classList.remove('open'); }
+  if(btnEl){ if(expandedItems[id]){ btnEl.classList.add('open'); btnEl.textContent='▲'; } else { btnEl.classList.remove('open'); btnEl.textContent='▼'; } }
+}
+
+function copyNotes(id){
+  const tier = TIERS.flatMap(t=>t.items).find(i=>i.id===id);
+  if(!tier) return;
+  navigator.clipboard.writeText(tier.notes).catch(()=>{});
+  const btn = document.getElementById('copy-'+id);
+  if(btn){ btn.textContent='✓ copied'; btn.classList.add('copied'); setTimeout(()=>{ btn.textContent='[ copy ]'; btn.classList.remove('copied'); },1500); }
+}
+
+function selectTier(id){
+  activeTier = id;
+  searchQuery = '';
+  document.getElementById('search').value = '';
+  renderSidebar();
+  renderMain();
+}
+
+function handleSearch(q){
+  searchQuery = q.toLowerCase().trim();
+  renderSidebar();
+  renderMain();
+}
+
+function resetAll(){
+  if(confirm('Sab checked items reset karna hai?')){
+    checked = {};
+    save();
+    expandedItems = {};
+    updateProgress();
+    renderSidebar();
+    renderMain();
+  }
+}
+
+// Clock
+function updateClock(){
+  const now = new Date();
+  document.getElementById('clock').innerHTML =
+    `<div>${now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</div>
+     <div style="color:var(--darker)">${now.toLocaleTimeString()}</div>`;
+}
+setInterval(updateClock,1000);
+updateClock();
+
+// Init
+updateProgress();
+renderSidebar();
+renderMain();
+</script>
+</body>
+</html>
